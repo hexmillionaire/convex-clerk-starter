@@ -8,6 +8,12 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     open-pull-requests-limit: 5
+    ignore:
+      # typescript-eslint (through eslint-config-next) refuses TypeScript 7.0
+      # and supports only <6.1, so a TS 7 bump cannot pass lint. Remove this
+      # once typescript-eslint supports TS 7.
+      - dependency-name: typescript
+        versions: [">=7"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
