@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Github, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { GithubIcon } from "@/components/github-icon";
 import { Button } from "@/components/ui/button";
 import { socialMetadata } from "@/lib/metadata";
 import { REPO_URL, SITE_NAME } from "@/lib/site";
@@ -50,7 +51,7 @@ export default function AboutPage() {
       <div className="mt-10 flex flex-wrap gap-3">
         <a href={REPO_URL} target="_blank" rel="noreferrer">
           <Button className="h-11 gap-2 px-5">
-            <Github className="h-4 w-4" />
+            <GithubIcon className="h-4 w-4" />
             Read the source
           </Button>
         </a>

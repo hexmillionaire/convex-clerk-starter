@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Github, Lock, Zap, Moon, Rocket, Bot, Smartphone } from "lucide-react";
+import { ArrowRight, Lock, Zap, Moon, Rocket, Bot, Smartphone } from "lucide-react";
+import { GithubIcon } from "@/components/github-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { socialMetadata } from "@/lib/metadata";
@@ -75,7 +76,7 @@ export default function HomePage() {
           </Link>
           <a href={REPO_URL} target="_blank" rel="noreferrer">
             <Button size="lg" variant="outline" className="h-11 gap-2 px-6">
-              <Github className="h-4 w-4" />
+              <GithubIcon className="h-4 w-4" />
               View source
             </Button>
           </a>

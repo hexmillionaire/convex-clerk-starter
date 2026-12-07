@@ -116,9 +116,9 @@ patch("src/components/navbar.tsx", {
 });
 
 patch("src/components/navbar.tsx", {
-  anchor: `import { Home, LayoutDashboard, Info, User, LogOut, Github } from "lucide-react";`,
+  anchor: `import { Home, LayoutDashboard, Info, User, LogOut } from "lucide-react";`,
   already: `CreditCard } from "lucide-react"`,
-  insert: `import { Home, LayoutDashboard, Info, User, LogOut, Github, CreditCard } from "lucide-react";`,
+  insert: `import { Home, LayoutDashboard, Info, User, LogOut, CreditCard } from "lucide-react";`,
   how: `import CreditCard from lucide-react in src/components/navbar.tsx`,
 });
 
