@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Security:** `ws` is forced to 8.23+ through an npm `overrides` entry. Convex pins `ws` 8.21.0 exactly, which is affected by GHSA-37g9-w4hg-h9qr (memory exhaustion through unbounded automatic pong responses), so no Convex upgrade clears it. Remove the override once Convex ships a patched pin.
+- **Deps:** lucide-react 0.577 → 1.x. Version 1 removed brand icons, so the GitHub mark is now an inline SVG in `src/components/github-icon.tsx`; the Stripe recipe's navbar patch follows the new import line. Clerk 7.10.10, Convex 1.51, tailwind-merge 3.7.1, shadcn 4.23.1, minimatch 11.0.10.
 - **Security:** `items.add`/`items.update` and `userSettings.update` enforce the form limits server-side (title 200, note 2000, nickname 40 characters). The client `maxLength` alone was bypassable by calling the mutations directly.
 - **Security:** the proxy matcher is Clerk's recommended form and now includes `/(api|trpc)(.*)`, so the first `/api` route a fork adds runs through `clerkMiddleware` instead of having `auth()` throw or run unauthenticated.
 - **Recipe:** Stripe billing — `createCheckoutSession` rejects a user whose subscription is already `active` or `trialing`, so a repeated Upgrade click cannot create a second subscription; changes go through the Customer Portal.

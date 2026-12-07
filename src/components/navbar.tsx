@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, LayoutDashboard, Info, User, LogOut, Github } from "lucide-react";
+import { Home, LayoutDashboard, Info, User, LogOut } from "lucide-react";
+import { GithubIcon } from "@/components/github-icon";
 import { useClerk, useUser } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -87,7 +88,7 @@ export function Navbar() {
             className="hidden sm:inline-flex"
           >
             <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full">
-              <Github className="h-4 w-4" />
+              <GithubIcon className="h-4 w-4" />
             </Button>
           </a>
           <ThemeToggle />
