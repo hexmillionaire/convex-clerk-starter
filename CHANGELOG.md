@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Security:** `items.add` enforces per-user limits: at most 500 items, and at most 20 adds a minute. A signed-in user could previously call the mutation in a loop and fill storage. Both checks use one bounded read of the `by_user` index, with no new table or package.
+- **Fix:** the service worker only caches successful responses. Build assets are served cache-first, so one transient 404 or 500 used to be stored and served from then on; an error page could also replace the last good offline copy of a page.
 - **Security:** dev-tooling advisories cleared: `cross-spawn` 7.1.2 (three Windows command-injection advisories) and `typescript-eslint` 8.74 with `minimatch` 11 (GHSA-cf2h-pxjq-68xw). `npm audit` now reports 0 vulnerabilities including dev dependencies.
 - **Deps:** Next.js 16.5.0, eslint-config-next 16.5.0, concurrently 10.1.0. Dependabot holds TypeScript below 7 until `typescript-eslint` supports it.
 - **Security:** `ws` is forced to 8.23+ through an npm `overrides` entry. Convex pins `ws` 8.21.0 exactly, which is affected by GHSA-37g9-w4hg-h9qr (memory exhaustion through unbounded automatic pong responses), so no Convex upgrade clears it. Remove the override once Convex ships a patched pin.

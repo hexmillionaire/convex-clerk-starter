@@ -18,6 +18,15 @@ import { v } from "convex/values";
 export const TITLE_MAX = 200;
 export const NOTE_MAX = 2000;
 
+/**
+ * Per-user write limits. Without them a signed-in user can call `add` in a
+ * loop and fill your storage. These two checks need no extra table or
+ * package: the `by_user` index already returns a user's rows newest first.
+ * For limits across many functions, use `@convex-dev/rate-limiter` instead.
+ */
+export const ITEMS_MAX = 500;
+export const ADDS_PER_MINUTE = 20;
+
 function limit(value: string, max: number, label: string): string {
   if (value.length > max) throw new Error(`${label} must be ${max} characters or fewer`);
   return value;
@@ -62,6 +71,21 @@ export const add = mutation({
     const title = limit(args.title.trim(), TITLE_MAX, "Title");
     if (!title) throw new Error("Title is required");
     const note = args.note === undefined ? undefined : limit(args.note.trim(), NOTE_MAX, "Note") || undefined;
+
+    // One bounded read answers both limits. Mutations are transactional, so
+    // two concurrent adds cannot both slip under the cap.
+    const newest = await ctx.db
+      .query("items")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .order("desc")
+      .take(ITEMS_MAX);
+    if (newest.length >= ITEMS_MAX) {
+      throw new Error(`You have reached the limit of ${ITEMS_MAX} items. Remove some to add more.`);
+    }
+    const burst = newest[ADDS_PER_MINUTE - 1];
+    if (burst && burst._creationTime > Date.now() - 60_000) {
+      throw new Error("You are adding items too quickly. Wait a minute and try again.");
+    }
 
     return await ctx.db.insert("items", {
       userId,
