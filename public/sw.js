@@ -1,7 +1,7 @@
 // Minimal app-shell service worker. Registered in production only (see
 // src/components/sw-register.tsx). Bump CACHE_NAME when you change what's
 // precached so old shells are evicted on activate.
-const CACHE_NAME = "app-shell-v1";
+const CACHE_NAME = "app-shell-v2";
 
 const PRECACHE_URLS = ["/", "/about", "/manifest.json"];
 
@@ -38,8 +38,12 @@ self.addEventListener("fetch", (event) => {
         (cached) =>
           cached ??
           fetch(request).then((response) => {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            // Cache-first means a stored response is served forever, so only
+            // store successes. A transient 404 or 500 must not stick.
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            }
             return response;
           })
       )
@@ -52,8 +56,12 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          // Keep the last good page for offline use; never replace it with
+          // an error page.
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
         .catch(() => caches.match(request).then((cached) => cached ?? caches.match("/")))
