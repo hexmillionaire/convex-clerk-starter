@@ -99,6 +99,8 @@ export const upsertFromStripe = internalMutation({
     priceId: v.union(v.string(), v.null()),
     currentPeriodEnd: v.union(v.number(), v.null()),
     cancelAtPeriodEnd: v.boolean(),
+    /** `event.created` from the webhook event, in seconds. */
+    eventCreated: v.number(),
   },
   handler: async (ctx, args) => {
     const row = await ctx.db
@@ -112,12 +114,18 @@ export const upsertFromStripe = internalMutation({
       console.warn("stripe: subscription for unknown customer", args.stripeCustomerId);
       return;
     }
+    // Stripe does not deliver events in order, and it retries. Without this
+    // check a delayed `updated` can land after `deleted` and mark a
+    // cancelled subscription active again. Events from the same second are
+    // applied, so nothing newer is ever dropped.
+    if (row.lastEventAt !== undefined && args.eventCreated < row.lastEventAt) return;
     await ctx.db.patch(row._id, {
       stripeSubscriptionId: args.stripeSubscriptionId,
       status: args.status,
       priceId: args.priceId ?? undefined,
       currentPeriodEnd: args.currentPeriodEnd ?? undefined,
       cancelAtPeriodEnd: args.cancelAtPeriodEnd,
+      lastEventAt: args.eventCreated,
     });
   },
 });
@@ -142,11 +150,16 @@ export const createCheckoutSession = action({
 
     let row = await ctx.runQuery(internal.stripe.getByUser, { userId });
     if (!row) {
-      const customer = await stripe.customers.create({
-        email: identity.email ?? undefined,
-        name: identity.name ?? undefined,
-        metadata: { userId },
-      });
+      // Two tabs can reach this line together. The key makes Stripe return
+      // the same customer to both instead of creating two.
+      const customer = await stripe.customers.create(
+        {
+          email: identity.email ?? undefined,
+          name: identity.name ?? undefined,
+          metadata: { userId },
+        },
+        { idempotencyKey: `customer:${userId}` }
+      );
       await ctx.runMutation(internal.stripe.setCustomer, { userId, stripeCustomerId: customer.id });
       row = await ctx.runQuery(internal.stripe.getByUser, { userId });
     }
@@ -157,14 +170,21 @@ export const createCheckoutSession = action({
       throw new Error("Already subscribed. Use the billing portal to change your plan.");
     }
 
-    const session = await stripe.checkout.sessions.create({
-      mode: "subscription",
-      customer: row.stripeCustomerId,
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url: `${siteUrl()}/billing?checkout=success`,
-      cancel_url: `${siteUrl()}/billing?checkout=cancelled`,
-      allow_promotion_codes: true,
-    });
+    // A double click or a retried action must not open two Checkout sessions.
+    // Requests with the same key get the same session back. The ten-minute
+    // bucket lets a user who abandoned Checkout start a fresh one later.
+    const bucket = Math.floor(Date.now() / (10 * 60 * 1000));
+    const session = await stripe.checkout.sessions.create(
+      {
+        mode: "subscription",
+        customer: row.stripeCustomerId,
+        line_items: [{ price: priceId, quantity: 1 }],
+        success_url: `${siteUrl()}/billing?checkout=success`,
+        cancel_url: `${siteUrl()}/billing?checkout=cancelled`,
+        allow_promotion_codes: true,
+      },
+      { idempotencyKey: `checkout:${row._id}:${priceId}:${bucket}` }
+    );
     if (!session.url) throw new Error("Stripe did not return a checkout URL");
     return { url: session.url };
   },

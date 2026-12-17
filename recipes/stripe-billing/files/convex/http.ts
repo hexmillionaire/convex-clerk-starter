@@ -56,6 +56,7 @@ http.route({
           await ctx.runMutation(internal.stripe.upsertFromStripe, {
             stripeCustomerId: typeof session.customer === "string" ? session.customer : session.customer.id,
             ...rowFromSubscription(sub),
+            eventCreated: event.created,
           });
         }
         break;
@@ -67,6 +68,7 @@ http.route({
         await ctx.runMutation(internal.stripe.upsertFromStripe, {
           stripeCustomerId: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
           ...rowFromSubscription(sub),
+          eventCreated: event.created,
         });
         break;
       }
