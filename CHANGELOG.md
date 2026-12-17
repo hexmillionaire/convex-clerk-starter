@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Recipe:** Stripe billing — webhook events are applied in order. Each row records the `event.created` of the last event applied (`lastEventAt`), and an older event is skipped, so a delayed `updated` can no longer mark a cancelled subscription active again. Re-running `apply.mjs` adds the field to an existing `subscriptions` table. An existing `convex/http.ts` is never overwritten, so merge the webhook route by hand: each `upsertFromStripe` call now needs `eventCreated: event.created`.
+- **Recipe:** Stripe billing — `createCheckoutSession` sends idempotency keys, so a double click or a retried action gets the same Checkout session, and two tabs cannot create two Stripe customers for one user.
 - **Security:** `items.add` enforces per-user limits: at most 500 items, and at most 20 adds a minute. A signed-in user could previously call the mutation in a loop and fill storage. Both checks use one bounded read of the `by_user` index, with no new table or package.
 - **Fix:** the service worker only caches successful responses. Build assets are served cache-first, so one transient 404 or 500 used to be stored and served from then on; an error page could also replace the last good offline copy of a page.
 - **Security:** dev-tooling advisories cleared: `cross-spawn` 7.1.2 (three Windows command-injection advisories) and `typescript-eslint` 8.74 with `minimatch` 11 (GHSA-cf2h-pxjq-68xw). `npm audit` now reports 0 vulnerabilities including dev dependencies.

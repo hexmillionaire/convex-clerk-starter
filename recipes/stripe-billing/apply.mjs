@@ -38,7 +38,7 @@ for (const src of walk(join(here, "files"))) {
     continue;
   }
   if (existsSync(dest) && rel === "convex/http.ts") {
-    manual(`convex/http.ts already exists — merge the /stripe/webhook route from recipes/stripe-billing/files/convex/http.ts by hand`);
+    manual(`convex/http.ts already exists — merge the /stripe/webhook route from recipes/stripe-billing/files/convex/http.ts by hand. Each upsertFromStripe call must pass eventCreated: event.created`);
     manualSteps++;
     continue;
   }
@@ -75,6 +75,9 @@ patch("convex/schema.ts", {
     priceId: v.optional(v.string()),
     currentPeriodEnd: v.optional(v.number()),
     cancelAtPeriodEnd: v.boolean(),
+    // \`event.created\` of the last webhook event applied, in seconds. Older
+    // events are skipped so out-of-order delivery cannot roll state back.
+    lastEventAt: v.optional(v.number()),
   })
     .index("by_user", ["userId"])
     .index("by_customer", ["stripeCustomerId"]),
@@ -82,6 +85,16 @@ patch("convex/schema.ts", {
 `,
   how: "add the `subscriptions` table from recipes/stripe-billing/README.md to convex/schema.ts",
 });
+
+// Projects that applied this recipe before `lastEventAt` existed.
+if (existsSync(join(root, "convex/schema.ts")) && !readFileSync(join(root, "convex/schema.ts"), "utf8").includes("lastEventAt")) {
+  patch("convex/schema.ts", {
+    anchor: "    cancelAtPeriodEnd: v.boolean(),\n  })\n    .index(\"by_user\", [\"userId\"])\n    .index(\"by_customer\"",
+    already: "lastEventAt: v.optional(v.number())",
+    insert: "    cancelAtPeriodEnd: v.boolean(),\n    lastEventAt: v.optional(v.number()),\n  })\n    .index(\"by_user\", [\"userId\"])\n    .index(\"by_customer\"",
+    how: "add `lastEventAt: v.optional(v.number())` to the `subscriptions` table in convex/schema.ts",
+  });
+}
 
 patch("src/lib/auth.tsx", {
   anchor: `const AUTH_ROUTES = ["/login", "/dashboard"];`,
